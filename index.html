@@ -153,6 +153,64 @@
     .toast-show {
       animation: fadeSlideUp 0.18s ease-out forwards;
     }
+
+    /* 1-Click Preset Chips */
+    .preset-chip {
+      background-color: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      color: #cbd5e1;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.08s ease;
+    }
+
+    .preset-chip:hover {
+      background-color: rgba(30, 41, 59, 0.95);
+      border-color: rgba(71, 85, 105, 0.95);
+      color: #f1f5f9;
+    }
+
+    .preset-chip.active {
+      background-color: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.65);
+      color: #6ee7b7;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.2);
+    }
+
+    .preset-chip:active {
+      transform: scale(0.97);
+    }
+
+    /* Toggle switch for Auto-sync ke Prompts */
+    .tx-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(71, 85, 105, 0.85);
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .tx-switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background-color: #94a3b8;
+      transform: translateX(2px);
+      transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+
+    .tx-switch[aria-checked="true"] {
+      background-color: rgba(16, 185, 129, 0.24);
+      border-color: rgba(16, 185, 129, 0.8);
+    }
+
+    .tx-switch[aria-checked="true"] .tx-switch-thumb {
+      background-color: #34d399;
+      transform: translateX(20px);
+    }
   </style>
 </head>
 <body class="text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-100">
@@ -325,9 +383,27 @@
 
         <!-- Model / Angle Lock -->
         <div>
-          <label for="modelAngleLock" class="block text-xs font-semibold text-slate-300 mb-1.5">
-            Model / Angle Lock
-          </label>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label for="modelAngleLock" class="text-xs font-semibold text-slate-300">
+              Model / Angle Lock
+            </label>
+            <button
+              id="btnSaveAnglePreset"
+              type="button"
+              class="tx-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-emerald-300"
+            >
+              <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+              <span>+ Save Custom Preset</span>
+            </button>
+          </div>
+          <!-- 1-Click Presets: Model / Angle Lock -->
+          <div class="mb-2.5 space-y-1.5">
+            <div class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <i data-lucide="zap" class="w-3 h-3 text-amber-400"></i>
+              <span>1-Click Presets</span>
+            </div>
+            <div id="anglePresetsContainer" class="flex flex-wrap gap-1.5"></div>
+          </div>
           <textarea
             id="modelAngleLock"
             rows="2"
@@ -357,6 +433,47 @@
       </div>
 
       <div class="space-y-4">
+        <!-- 1-Click Presets: StyleBible + Auto-sync toggle -->
+        <div class="p-3 sm:p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/90 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>1-Click Presets</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Auto-sync ke Prompts Toggle -->
+              <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700/80 text-[11px] font-semibold text-slate-200">
+                <label for="toggleAutoSync" class="cursor-pointer select-none">Auto-sync ke Prompts</label>
+                <button
+                  id="toggleAutoSync"
+                  type="button"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Auto-sync ke Prompts"
+                  class="tx-switch"
+                >
+                  <span class="tx-switch-thumb"></span>
+                </button>
+              </div>
+
+              <button
+                id="btnSaveStylePreset"
+                type="button"
+                class="tx-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-emerald-300"
+              >
+                <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                <span>+ Save Custom Preset</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="stylePresetsContainer" class="flex flex-wrap gap-1.5"></div>
+          <p class="text-[10px] text-slate-500 leading-snug">
+            Klik mana-mana preset untuk isi Lighting, Camera Style &amp; Negative Rules secara automatik.
+          </p>
+        </div>
+
         <!-- Lighting -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
@@ -555,7 +672,7 @@
         <div>
           <h3 id="resetModalTitle" class="text-base font-bold text-slate-100">Reset / Clear All?</h3>
           <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-            Semua info produk, StyleBible, input JSON dan draf 4 scene yang tersimpan dalam telefon ini akan dipadam.
+            Semua info produk, StyleBible, input JSON dan draf 4 scene yang tersimpan dalam telefon ini akan dipadam. Preset custom anda kekal disimpan.
           </p>
         </div>
       </div>
@@ -565,6 +682,49 @@
         </button>
         <button id="btnConfirmReset" type="button" class="tx-btn min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">
           Ya, Padam Semua
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Custom Preset Modal (Mobile Bottom-Sheet friendly) -->
+  <div id="customPresetModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="customPresetModalTitle">
+    <div class="w-full max-w-sm tx-panel rounded-2xl p-5 space-y-4 safe-bottom border-slate-700">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+          <i data-lucide="bookmark-plus" class="w-5 h-5 text-emerald-400"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 id="customPresetModalTitle" class="text-base font-bold text-slate-100">Simpan Custom Preset</h3>
+          <p id="customPresetModalDesc" class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+            Simpan tetapan semasa ke localStorage untuk guna semula bila-bila masa.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <label for="customPresetName" class="block text-xs font-semibold text-slate-300 mb-1.5">
+          Nama Preset
+        </label>
+        <input
+          id="customPresetName"
+          type="text"
+          maxlength="32"
+          autocomplete="off"
+          placeholder="cth: Warm Dapur, Studio Hijab, Macro Kopi"
+          class="tx-input w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm"
+        />
+        <p id="customPresetError" class="hidden mt-1.5 text-[11px] text-rose-300"></p>
+      </div>
+
+      <div id="customPresetPreview" class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 text-[11px] text-slate-400 leading-relaxed max-h-24 overflow-y-auto"></div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btnCancelCustomPreset" type="button" class="tx-btn min-h-[46px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold">
+          Batal
+        </button>
+        <button id="btnConfirmCustomPreset" type="button" class="tx-btn min-h-[46px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold">
+          Simpan Preset
         </button>
       </div>
     </div>
@@ -587,12 +747,81 @@
       'use strict';
 
       const STORAGE_KEY = 'affiliate_storyboard_mvp_v1';
+      const PRESETS_STORAGE_KEY = 'affiliate_storyboard_presets_v1';
 
       const DEFAULT_STYLE_BIBLE = {
         lighting: 'Natural daylight window lighting, soft warm fill, crisp realistic highlights on product surface',
         camera: 'Vertical 9:16 handheld UGC smartphone style, 35mm equivalent lens, shallow depth of field, smooth subtle push-in movement',
         negative: 'No distorted hands, no extra fingers, no watermark, no gibberish text, no blurry logo, no plastic AI skin, avoid cluttered messy background'
       };
+
+      const BUILTIN_STYLE_PRESETS = [
+        {
+          id: 'skincare-beauty',
+          name: 'Skincare/Beauty',
+          lighting: 'Bright diffused vanity ring-light paired with soft morning window daylight, clean airy pastel tones, dewy natural skin highlights',
+          camera: 'Vertical 9:16 macro beauty shot, 50mm lens, ultra-shallow depth of field, silky slow push-in, crisp texture droplets and packaging focus',
+          negative: 'No harsh shadows, no greasy orange cast, no plastic AI skin, no extra fingers, no gibberish text, no blurry logo, no watermark'
+        },
+        {
+          id: 'tiktok-studio',
+          name: 'TikTok Studio',
+          lighting: 'Crisp high-contrast creator desk key light with subtle cool-cyan rim light, bright punchy exposure optimized for vertical mobile feed',
+          camera: 'Vertical 9:16 energetic UGC handheld look, 28mm wide-normal lens, snappy micro-zoom transitions, crisp subject focus with slight background bokeh',
+          negative: 'No flat dull exposure, no motion smear, no distorted hands, no extra fingers, no watermark, no gibberish text, no messy cables'
+        },
+        {
+          id: 'home-living',
+          name: 'Home/Living',
+          lighting: 'Warm sunlit natural daylight streaming through sheer curtains, cozy soft shadows, inviting minimalist interior brightness',
+          camera: 'Vertical 9:16 lifestyle handheld shot, 35mm lens, steady smooth pan and gentle tilt-down reveal, natural realistic home texture',
+          negative: 'No cluttered messy room, no dim yellow cast, no warped furniture lines, no distorted hands, no watermark, no gibberish text'
+        },
+        {
+          id: 'gadget-tech',
+          name: 'Gadget/Tech',
+          lighting: 'Sleek moody studio softbox key light, crisp metallic edge specular highlights, subtle cool neutral rim light on matte surfaces',
+          camera: 'Vertical 9:16 precision B-roll tech shot, 50mm lens with macro cut-ins, silky gimbal orbit and crisp rack focus across buttons and ports',
+          negative: 'No blown-out reflections, no fingerprint smudges, no garbled screen UI text, no blurry logos, no warped cables, no watermark'
+        },
+        {
+          id: 'food-cafe',
+          name: 'Food/Cafe',
+          lighting: 'Rich warm golden-hour side lighting, glossy appetizing highlights on food texture, soft warm ambient cafe shadows',
+          camera: 'Vertical 9:16 overhead and 45-degree dining angle, 35mm macro lens, shallow bokeh, slow enticing close-up lift and pour motion',
+          negative: 'No cold bluish food tint, no plastic fake food texture, no messy spilled edges, no distorted fingers, no watermark, no gibberish text'
+        },
+        {
+          id: 'night-mood',
+          name: 'Night Mood',
+          lighting: 'Atmospheric low-key night ambience, warm tungsten practical lamp glow paired with subtle neon city bokeh edge light, cinematic contrast',
+          camera: 'Vertical 9:16 fast 35mm f/1.8 lens, gentle handheld cinematic drift, creamy out-of-focus background highlights, low-noise crisp shadows',
+          negative: 'No muddy pitch-black shadows, no heavy digital grain, no blown-out neon glare, no distorted hands, no blurry product, no watermark'
+        }
+      ];
+
+      const BUILTIN_ANGLE_PRESETS = [
+        {
+          id: 'wanita-ugc',
+          name: 'Wanita UGC',
+          angleLock: 'Malaysian woman in her mid-20s, expressive friendly face, natural casual outfit, talking directly to camera with hand gestures holding product near chest height, eye-level handheld angle'
+        },
+        {
+          id: 'lelaki-ugc',
+          name: 'Lelaki UGC',
+          angleLock: 'Malaysian man in his late-20s, confident relatable expression, smart-casual t-shirt, holding product naturally near eye level, direct-to-camera review angle'
+        },
+        {
+          id: 'pov-tangan',
+          name: 'POV Tangan (Faceless)',
+          angleLock: 'Faceless first-person POV shot showing clean neat hands unboxing, testing and demonstrating the product up close, top-down 45-degree table angle, no face shown'
+        },
+        {
+          id: 'produk-sahaja',
+          name: 'Produk Sahaja',
+          angleLock: 'Hero product-only shot, centered clean composition, low-angle dramatic reveal and crisp macro close-up on product texture and label, zero human model in frame'
+        }
+      ];
 
       const SCENE_META = [
         {
@@ -669,8 +898,11 @@
       }
 
       let state = loadState();
+      let presetStore = loadPresetStore();
       let saveTimer = null;
+      let autoSyncTimer = null;
       let toastTimer = null;
+      let pendingCustomPresetType = null; // 'style' | 'angle'
 
       // DOM elements
       const el = {
@@ -679,6 +911,11 @@
         platform: document.getElementById('platform'),
         toneDialect: document.getElementById('toneDialect'),
         modelAngleLock: document.getElementById('modelAngleLock'),
+        anglePresetsContainer: document.getElementById('anglePresetsContainer'),
+        btnSaveAnglePreset: document.getElementById('btnSaveAnglePreset'),
+        stylePresetsContainer: document.getElementById('stylePresetsContainer'),
+        btnSaveStylePreset: document.getElementById('btnSaveStylePreset'),
+        toggleAutoSync: document.getElementById('toggleAutoSync'),
         styleLighting: document.getElementById('styleLighting'),
         styleCamera: document.getElementById('styleCamera'),
         styleNegative: document.getElementById('styleNegative'),
@@ -700,6 +937,14 @@
         resetModal: document.getElementById('resetModal'),
         btnCancelReset: document.getElementById('btnCancelReset'),
         btnConfirmReset: document.getElementById('btnConfirmReset'),
+        customPresetModal: document.getElementById('customPresetModal'),
+        customPresetModalTitle: document.getElementById('customPresetModalTitle'),
+        customPresetModalDesc: document.getElementById('customPresetModalDesc'),
+        customPresetName: document.getElementById('customPresetName'),
+        customPresetError: document.getElementById('customPresetError'),
+        customPresetPreview: document.getElementById('customPresetPreview'),
+        btnCancelCustomPreset: document.getElementById('btnCancelCustomPreset'),
+        btnConfirmCustomPreset: document.getElementById('btnConfirmCustomPreset'),
         saveDotTop: document.getElementById('saveDotTop'),
         saveTextTop: document.getElementById('saveTextTop'),
         saveDotMobile: document.getElementById('saveDotMobile'),
@@ -708,6 +953,42 @@
         toastIcon: document.getElementById('toastIcon'),
         toastText: document.getElementById('toastText')
       };
+
+      // Safe localStorage load/save for custom presets & Auto-sync toggle
+      // Stored separately so core 4-scene JSON & Export/Import schema stay 100% unchanged.
+      function loadPresetStore() {
+        const defaults = {
+          autoSyncPrompts: false,
+          customStylePresets: [],
+          customAnglePresets: []
+        };
+        try {
+          const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          return {
+            autoSyncPrompts: Boolean(parsed.autoSyncPrompts),
+            customStylePresets: Array.isArray(parsed.customStylePresets)
+              ? parsed.customStylePresets.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string')
+              : [],
+            customAnglePresets: Array.isArray(parsed.customAnglePresets)
+              ? parsed.customAnglePresets.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string')
+              : []
+          };
+        } catch (err) {
+          console.warn('Gagal baca preset localStorage:', err);
+          return defaults;
+        }
+      }
+
+      function savePresetStore() {
+        try {
+          localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(presetStore));
+        } catch (err) {
+          console.warn('Gagal simpan preset localStorage:', err);
+          showToast('Gagal simpan preset ke storan', 'error');
+        }
+      }
 
       // Safe localStorage load
       function loadState() {
@@ -905,6 +1186,356 @@
         if (camera) parts.push(`Camera: ${camera}.`);
         if (negative) parts.push(`Negative rules: ${negative}.`);
         return parts.join(' ');
+      }
+
+      // Idempotent replace/append of the StyleBible & Angle Lock block inside a Visual Prompt
+      function upsertStyleBlock(currentPrompt, suffix) {
+        const cur = String(currentPrompt || '').trim();
+        const blockMarkers = [
+          'Subject/Angle Lock:',
+          'Lighting:',
+          'Camera:',
+          'Negative rules:'
+        ];
+        let cutIdx = -1;
+        for (const marker of blockMarkers) {
+          const idx = cur.indexOf(marker);
+          if (idx !== -1 && (cutIdx === -1 || idx < cutIdx)) {
+            cutIdx = idx;
+          }
+        }
+        const base = cutIdx !== -1 ? cur.slice(0, cutIdx).trim() : cur;
+        if (!suffix) return base;
+        return base ? `${base} ${suffix}` : suffix;
+      }
+
+      function syncStyleToPrompts({ onlyNonEmpty = false, silent = false } = {}) {
+        const suffix = buildStyleSuffix();
+        if (!suffix) {
+          if (!silent) showToast('StyleBible masih kosong', 'info');
+          return 0;
+        }
+        let updated = 0;
+        state.scenes = state.scenes.map((s) => {
+          const cur = s.visualPrompt.trim();
+          if (onlyNonEmpty && !cur) return s;
+          const next = upsertStyleBlock(cur, suffix);
+          if (next !== cur) {
+            updated++;
+            return { ...s, visualPrompt: next };
+          }
+          return s;
+        });
+        if (updated > 0) {
+          renderScenes();
+          scheduleSave(true);
+        }
+        if (!silent) {
+          showToast(
+            updated > 0 ? `StyleBible disync ke ${updated} scene!` : 'Semua prompt sudah terkini',
+            updated > 0 ? 'success' : 'info'
+          );
+        }
+        return updated;
+      }
+
+      function scheduleAutoSync(immediate = false) {
+        if (!presetStore.autoSyncPrompts) return;
+        if (autoSyncTimer) clearTimeout(autoSyncTimer);
+        const run = () => {
+          const count = syncStyleToPrompts({ onlyNonEmpty: true, silent: true });
+          if (count > 0) {
+            showToast(`Auto-sync: ${count} prompt dikemas kini`, 'info');
+          }
+        };
+        if (immediate) {
+          run();
+        } else {
+          autoSyncTimer = setTimeout(run, 350);
+        }
+      }
+
+      function updateAutoSyncUI() {
+        if (el.toggleAutoSync) {
+          el.toggleAutoSync.setAttribute('aria-checked', String(Boolean(presetStore.autoSyncPrompts)));
+        }
+      }
+
+      function isStylePresetActive(preset) {
+        return (
+          state.styleBible.lighting.trim() === String(preset.lighting || '').trim() &&
+          state.styleBible.camera.trim() === String(preset.camera || '').trim() &&
+          state.styleBible.negative.trim() === String(preset.negative || '').trim()
+        );
+      }
+
+      function isAnglePresetActive(preset) {
+        return (
+          state.product.angleLock.trim() !== '' &&
+          state.product.angleLock.trim() === String(preset.angleLock || '').trim()
+        );
+      }
+
+      function renderStylePresets() {
+        if (!el.stylePresetsContainer) return;
+        const builtinsHtml = BUILTIN_STYLE_PRESETS.map((p) => {
+          const active = isStylePresetActive(p);
+          return `
+            <button
+              type="button"
+              data-style-preset="${escapeHtml(p.id)}"
+              class="preset-chip ${active ? 'active' : ''} min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <span>${escapeHtml(p.name)}</span>
+            </button>
+          `;
+        }).join('');
+
+        const customHtml = presetStore.customStylePresets.map((p) => {
+          const active = isStylePresetActive(p);
+          return `
+            <div class="inline-flex items-center rounded-xl overflow-hidden border ${active ? 'border-emerald-500/65 bg-emerald-500/15' : 'border-sky-500/35 bg-sky-500/10'}">
+              <button
+                type="button"
+                data-custom-style-preset="${escapeHtml(p.id)}"
+                class="min-h-[36px] pl-3 pr-2 py-1.5 text-[11px] sm:text-xs font-semibold ${active ? 'text-emerald-300' : 'text-sky-200'} hover:text-white inline-flex items-center gap-1"
+              >
+                <i data-lucide="bookmark" class="w-3 h-3 opacity-80"></i>
+                <span>${escapeHtml(p.name)}</span>
+              </button>
+              <button
+                type="button"
+                data-delete-style-preset="${escapeHtml(p.id)}"
+                aria-label="Padam preset ${escapeHtml(p.name)}"
+                title="Padam preset"
+                class="min-h-[36px] px-2 text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 transition-colors inline-flex items-center justify-center"
+              >
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        el.stylePresetsContainer.innerHTML = builtinsHtml + customHtml;
+
+        el.stylePresetsContainer.querySelectorAll('button[data-style-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = BUILTIN_STYLE_PRESETS.find((x) => x.id === btn.dataset.stylePreset);
+            if (!preset) return;
+            applyStylePreset(preset);
+          });
+        });
+
+        el.stylePresetsContainer.querySelectorAll('button[data-custom-style-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = presetStore.customStylePresets.find((x) => x.id === btn.dataset.customStylePreset);
+            if (!preset) return;
+            applyStylePreset(preset);
+          });
+        });
+
+        el.stylePresetsContainer.querySelectorAll('button[data-delete-style-preset]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.deleteStylePreset;
+            presetStore.customStylePresets = presetStore.customStylePresets.filter((x) => x.id !== id);
+            savePresetStore();
+            renderStylePresets();
+            showToast('Custom preset dipadam', 'info');
+          });
+        });
+
+        refreshIcons();
+      }
+
+      function applyStylePreset(preset) {
+        state.styleBible.lighting = preset.lighting;
+        state.styleBible.camera = preset.camera;
+        state.styleBible.negative = preset.negative;
+        el.styleLighting.value = preset.lighting;
+        el.styleCamera.value = preset.camera;
+        el.styleNegative.value = preset.negative;
+        scheduleSave(true);
+        renderStylePresets();
+        const synced = presetStore.autoSyncPrompts ? syncStyleToPrompts({ onlyNonEmpty: true, silent: true }) : 0;
+        showToast(
+          synced > 0 ? `Preset "${preset.name}" + Auto-sync (${synced} scene)` : `Preset "${preset.name}" digunakan`,
+          'success'
+        );
+      }
+
+      function renderAnglePresets() {
+        if (!el.anglePresetsContainer) return;
+        const builtinsHtml = BUILTIN_ANGLE_PRESETS.map((p) => {
+          const active = isAnglePresetActive(p);
+          return `
+            <button
+              type="button"
+              data-angle-preset="${escapeHtml(p.id)}"
+              class="preset-chip ${active ? 'active' : ''} min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <span>${escapeHtml(p.name)}</span>
+            </button>
+          `;
+        }).join('');
+
+        const customHtml = presetStore.customAnglePresets.map((p) => {
+          const active = isAnglePresetActive(p);
+          return `
+            <div class="inline-flex items-center rounded-xl overflow-hidden border ${active ? 'border-emerald-500/65 bg-emerald-500/15' : 'border-sky-500/35 bg-sky-500/10'}">
+              <button
+                type="button"
+                data-custom-angle-preset="${escapeHtml(p.id)}"
+                class="min-h-[36px] pl-3 pr-2 py-1.5 text-[11px] sm:text-xs font-semibold ${active ? 'text-emerald-300' : 'text-sky-200'} hover:text-white inline-flex items-center gap-1"
+              >
+                <i data-lucide="bookmark" class="w-3 h-3 opacity-80"></i>
+                <span>${escapeHtml(p.name)}</span>
+              </button>
+              <button
+                type="button"
+                data-delete-angle-preset="${escapeHtml(p.id)}"
+                aria-label="Padam preset ${escapeHtml(p.name)}"
+                title="Padam preset"
+                class="min-h-[36px] px-2 text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 transition-colors inline-flex items-center justify-center"
+              >
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        el.anglePresetsContainer.innerHTML = builtinsHtml + customHtml;
+
+        el.anglePresetsContainer.querySelectorAll('button[data-angle-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = BUILTIN_ANGLE_PRESETS.find((x) => x.id === btn.dataset.anglePreset);
+            if (!preset) return;
+            applyAnglePreset(preset);
+          });
+        });
+
+        el.anglePresetsContainer.querySelectorAll('button[data-custom-angle-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = presetStore.customAnglePresets.find((x) => x.id === btn.dataset.customAnglePreset);
+            if (!preset) return;
+            applyAnglePreset(preset);
+          });
+        });
+
+        el.anglePresetsContainer.querySelectorAll('button[data-delete-angle-preset]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.deleteAnglePreset;
+            presetStore.customAnglePresets = presetStore.customAnglePresets.filter((x) => x.id !== id);
+            savePresetStore();
+            renderAnglePresets();
+            showToast('Custom preset dipadam', 'info');
+          });
+        });
+
+        refreshIcons();
+      }
+
+      function applyAnglePreset(preset) {
+        state.product.angleLock = preset.angleLock;
+        el.modelAngleLock.value = preset.angleLock;
+        scheduleSave(true);
+        renderAnglePresets();
+        const synced = presetStore.autoSyncPrompts ? syncStyleToPrompts({ onlyNonEmpty: true, silent: true }) : 0;
+        showToast(
+          synced > 0 ? `Angle "${preset.name}" + Auto-sync (${synced} scene)` : `Angle "${preset.name}" digunakan`,
+          'success'
+        );
+      }
+
+      function openCustomPresetModal(type) {
+        pendingCustomPresetType = type;
+        el.customPresetName.value = '';
+        el.customPresetError.classList.add('hidden');
+        el.customPresetError.textContent = '';
+
+        if (type === 'angle') {
+          const val = state.product.angleLock.trim();
+          if (!val) {
+            showToast('Isi Model / Angle Lock dahulu sebelum simpan', 'info');
+            el.modelAngleLock.focus();
+            return;
+          }
+          el.customPresetModalTitle.textContent = 'Simpan Preset Model / Angle';
+          el.customPresetModalDesc.textContent = 'Simpan teks Model / Angle Lock semasa ke localStorage.';
+          el.customPresetPreview.textContent = val;
+          el.customPresetName.placeholder = 'cth: Kakak Review, Flatlay Meja';
+        } else {
+          const l = state.styleBible.lighting.trim();
+          const c = state.styleBible.camera.trim();
+          const n = state.styleBible.negative.trim();
+          if (!l && !c && !n) {
+            showToast('Isi sekurang-kurangnya satu medan StyleBible dahulu', 'info');
+            el.styleLighting.focus();
+            return;
+          }
+          el.customPresetModalTitle.textContent = 'Simpan Preset StyleBible';
+          el.customPresetModalDesc.textContent = 'Simpan Lighting, Camera Style & Negative Rules semasa ke localStorage.';
+          el.customPresetPreview.innerHTML = [
+            l ? `<div><strong class="text-amber-300">Lighting:</strong> ${escapeHtml(l)}</div>` : '',
+            c ? `<div><strong class="text-sky-300">Camera:</strong> ${escapeHtml(c)}</div>` : '',
+            n ? `<div><strong class="text-rose-300">Negative:</strong> ${escapeHtml(n)}</div>` : ''
+          ].filter(Boolean).join('');
+          el.customPresetName.placeholder = 'cth: Warm Dapur, Studio Hijab';
+        }
+
+        el.customPresetModal.classList.remove('hidden');
+        el.customPresetModal.classList.add('flex');
+        setTimeout(() => el.customPresetName.focus(), 60);
+      }
+
+      function closeCustomPresetModal() {
+        el.customPresetModal.classList.add('hidden');
+        el.customPresetModal.classList.remove('flex');
+        pendingCustomPresetType = null;
+      }
+
+      function saveCustomPresetFromModal() {
+        const name = el.customPresetName.value.trim();
+        if (!name) {
+          el.customPresetError.textContent = 'Sila masukkan nama preset.';
+          el.customPresetError.classList.remove('hidden');
+          el.customPresetName.focus();
+          return;
+        }
+        const slugId = `custom-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || Date.now()}-${Date.now().toString(36).slice(-4)}`;
+
+        if (pendingCustomPresetType === 'angle') {
+          const val = state.product.angleLock.trim();
+          const existingIdx = presetStore.customAnglePresets.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+          if (existingIdx !== -1) {
+            presetStore.customAnglePresets[existingIdx].angleLock = val;
+          } else {
+            presetStore.customAnglePresets.push({ id: slugId, name, angleLock: val });
+          }
+          savePresetStore();
+          renderAnglePresets();
+          closeCustomPresetModal();
+          showToast(`Custom Angle "${name}" disimpan!`, 'success');
+        } else if (pendingCustomPresetType === 'style') {
+          const entry = {
+            id: slugId,
+            name,
+            lighting: state.styleBible.lighting.trim(),
+            camera: state.styleBible.camera.trim(),
+            negative: state.styleBible.negative.trim()
+          };
+          const existingIdx = presetStore.customStylePresets.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+          if (existingIdx !== -1) {
+            presetStore.customStylePresets[existingIdx] = { ...presetStore.customStylePresets[existingIdx], ...entry, id: presetStore.customStylePresets[existingIdx].id };
+          } else {
+            presetStore.customStylePresets.push(entry);
+          }
+          savePresetStore();
+          renderStylePresets();
+          closeCustomPresetModal();
+          showToast(`Custom StyleBible "${name}" disimpan!`, 'success');
+        }
       }
 
       function getPlatformCtaWord(platform) {
@@ -1261,6 +1892,9 @@
 
         el.jsonInputArea.value = state.jsonDraft;
         updateApplyButtonLabel();
+        updateAutoSyncUI();
+        renderAnglePresets();
+        renderStylePresets();
         setSaveIndicator('saved');
       }
 
@@ -1344,8 +1978,13 @@
         });
         el.modelAngleLock.addEventListener('input', (e) => {
           state.product.angleLock = e.target.value;
+          renderAnglePresets();
           scheduleSave(false);
+          scheduleAutoSync(false);
         });
+
+        // Save Custom Preset (Model / Angle Lock)
+        el.btnSaveAnglePreset.addEventListener('click', () => openCustomPresetModal('angle'));
 
         // Category quick chips
         document.querySelectorAll('.cat-chip').forEach(chip => {
@@ -1361,18 +2000,58 @@
         // Bahagian 2 StyleBible bindings
         el.styleLighting.addEventListener('input', (e) => {
           state.styleBible.lighting = e.target.value;
+          renderStylePresets();
           scheduleSave(false);
+          scheduleAutoSync(false);
         });
         el.styleCamera.addEventListener('input', (e) => {
           state.styleBible.camera = e.target.value;
+          renderStylePresets();
           scheduleSave(false);
+          scheduleAutoSync(false);
         });
         el.styleNegative.addEventListener('input', (e) => {
           state.styleBible.negative = e.target.value;
+          renderStylePresets();
           scheduleSave(false);
+          scheduleAutoSync(false);
         });
 
-        // Set default field buttons
+        // Auto-sync ke Prompts toggle
+        el.toggleAutoSync.addEventListener('click', () => {
+          presetStore.autoSyncPrompts = !presetStore.autoSyncPrompts;
+          updateAutoSyncUI();
+          savePresetStore();
+          if (presetStore.autoSyncPrompts) {
+            const count = syncStyleToPrompts({ onlyNonEmpty: true, silent: true });
+            showToast(
+              count > 0 ? `Auto-sync aktif (${count} prompt dikemas kini)` : 'Auto-sync ke Prompts diaktifkan',
+              'success'
+            );
+          } else {
+            showToast('Auto-sync ke Prompts dimatikan', 'info');
+          }
+        });
+
+        // Save Custom Preset (StyleBible)
+        el.btnSaveStylePreset.addEventListener('click', () => openCustomPresetModal('style'));
+
+        // Custom Preset Modal events
+        el.btnCancelCustomPreset.addEventListener('click', closeCustomPresetModal);
+        el.btnConfirmCustomPreset.addEventListener('click', saveCustomPresetFromModal);
+        el.customPresetModal.addEventListener('click', (e) => {
+          if (e.target === el.customPresetModal) closeCustomPresetModal();
+        });
+        el.customPresetName.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveCustomPresetFromModal();
+          } else if (e.key === 'Escape') {
+            closeCustomPresetModal();
+          }
+        });
+
+        // Set default field buttons (kekal tersedia)
         document.querySelectorAll('button[data-default-field]').forEach(btn => {
           btn.addEventListener('click', () => {
             const id = btn.dataset.defaultField;
@@ -1385,7 +2064,9 @@
             if (!key) return;
             state.styleBible[key] = DEFAULT_STYLE_BIBLE[key];
             el[id].value = DEFAULT_STYLE_BIBLE[key];
+            renderStylePresets();
             scheduleSave(true);
+            scheduleAutoSync(true);
             showToast('Default StyleBible dipulihkan', 'info');
           });
         });
@@ -1488,28 +2169,9 @@
           }
         });
 
-        // Sync StyleBible to all 4 visual prompts
+        // Sync StyleBible to all 4 visual prompts (idempotent replace/append)
         el.btnAppendStyleAll.addEventListener('click', () => {
-          const suffix = buildStyleSuffix();
-          if (!suffix) {
-            showToast('StyleBible masih kosong', 'info');
-            return;
-          }
-          let updated = 0;
-          state.scenes = state.scenes.map(s => {
-            const cur = s.visualPrompt.trim();
-            if (!cur.includes('Negative rules:') && !cur.includes(state.styleBible.lighting.trim().slice(0, 20) || '___')) {
-              updated++;
-              return { ...s, visualPrompt: cur ? `${cur} ${suffix}` : suffix };
-            }
-            return s;
-          });
-          renderScenes();
-          scheduleSave(true);
-          showToast(
-            updated > 0 ? `StyleBible disync ke ${updated} scene!` : 'Semua prompt sudah ada StyleBible',
-            updated > 0 ? 'success' : 'info'
-          );
+          syncStyleToPrompts({ onlyNonEmpty: false, silent: false });
         });
 
         // Copy all 4 VO scripts together
