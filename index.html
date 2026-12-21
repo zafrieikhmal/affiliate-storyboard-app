@@ -1,1 +1,1603 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="description" content="Affiliate Storyboard Generator (Affiliate ChatGPT + Codex workflow) — Android Mobile MVP untuk jana, edit dan salin skrip VO, overlay text serta prompt visual Google Flow." />
+  <title>Affiliate Storyboard Generator — Android Mobile MVP</title>
 
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#020617',
+              900: '#0b1120',
+              850: '#101827',
+              800: '#172033',
+              750: '#1e293b',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          boxShadow: {
+            panel: '0 10px 30px -12px rgba(2, 6, 23, 0.75), inset 0 1px 0 0 rgba(148, 163, 184, 0.06)',
+            glow: '0 0 0 1px rgba(16, 185, 129, 0.25), 0 8px 20px -8px rgba(16, 185, 129, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #020617;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 0%, rgba(14, 165, 233, 0.08), transparent 42%),
+        radial-gradient(circle at 85% 4%, rgba(16, 185, 129, 0.06), transparent 36%),
+        #020617;
+      min-height: 100svh;
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+
+    .safe-top {
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .safe-bottom {
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    }
+
+    /* TitanX-inspired dark panel & inputs */
+    .tx-panel {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(11, 17, 32, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      box-shadow: 0 12px 32px -16px rgba(2, 6, 23, 0.9), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .tx-input {
+      background-color: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      color: #f1f5f9;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    .tx-input::placeholder {
+      color: #64748b;
+    }
+
+    .tx-input:focus {
+      outline: none;
+      background-color: rgba(2, 6, 23, 0.96);
+      border-color: rgba(16, 185, 129, 0.85);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+    }
+
+    /* Custom clean scrollbars */
+    textarea::-webkit-scrollbar,
+    .no-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 0;
+    }
+
+    textarea::-webkit-scrollbar-thumb {
+      background-color: rgba(71, 85, 105, 0.65);
+      border-radius: 9999px;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth accordion for JSON Input drawer */
+    .drawer-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s ease, opacity 0.2s ease;
+      opacity: 0;
+    }
+
+    .drawer-content.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .drawer-inner {
+      overflow: hidden;
+    }
+
+    /* Select chevron styling */
+    select.tx-input {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.85rem center;
+      background-size: 16px;
+      padding-right: 2.5rem;
+    }
+
+    /* Touch feedback */
+    .tx-btn {
+      transition: transform 0.08s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .tx-btn:active {
+      transform: scale(0.98);
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .toast-show {
+      animation: fadeSlideUp 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-100">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-40 safe-top bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80">
+    <div class="max-w-3xl mx-auto px-3.5 sm:px-5 py-3">
+      <div class="flex items-start sm:items-center justify-between gap-2.5">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center justify-center shadow-inner">
+            <i data-lucide="clapperboard" class="w-5 h-5 text-emerald-400"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h1 class="text-[15px] sm:text-lg font-bold tracking-tight text-slate-50 leading-tight truncate">
+                Affiliate Storyboard Generator
+              </h1>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-slate-800/90 text-sky-300 border border-sky-500/25 shrink-0">
+                Android Mobile MVP
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5">
+              Affiliate ChatGPT + Codex workflow
+            </p>
+          </div>
+        </div>
+
+        <!-- Auto-save status (desktop/tablet inline) -->
+        <div id="saveBadgeTop" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-400 shrink-0">
+          <span id="saveDotTop" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="saveTextTop">Auto-save aktif</span>
+        </div>
+      </div>
+
+      <!-- Header Actions Row (Touch-friendly) -->
+      <div class="mt-2.5 flex items-center gap-2">
+        <button
+          id="btnReset"
+          type="button"
+          class="tx-btn flex-1 sm:flex-none min-h-[42px] px-3.5 rounded-xl bg-slate-900 hover:bg-rose-950/60 border border-slate-700/80 hover:border-rose-500/50 text-slate-200 hover:text-rose-200 text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
+        >
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Reset / Clear All</span>
+        </button>
+
+        <button
+          id="btnExportJson"
+          type="button"
+          class="tx-btn flex-1 sm:flex-none min-h-[42px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-sm"
+        >
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export JSON</span>
+        </button>
+
+        <div id="saveBadgeMobile" class="sm:hidden inline-flex items-center gap-1 px-2.5 min-h-[42px] rounded-xl bg-slate-900 border border-slate-800 text-[10px] font-medium text-slate-400 shrink-0" title="Auto-save localStorage">
+          <span id="saveDotMobile" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="saveTextMobile">Saved</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Anchor Jump Bar -->
+    <nav aria-label="Navigasi bahagian" class="max-w-3xl mx-auto px-3.5 sm:px-5 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <a href="#section-produk" data-nav="section-produk" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-100 border border-slate-700 transition-colors">
+        1. Info Produk
+      </a>
+      <a href="#section-stylebible" data-nav="section-stylebible" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/70 text-slate-400 border border-slate-800/80 hover:text-slate-200 transition-colors">
+        2. StyleBible
+      </a>
+      <a href="#section-storyboard" data-nav="section-storyboard" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/70 text-slate-400 border border-slate-800/80 hover:text-slate-200 transition-colors inline-flex items-center gap-1.5">
+        <span>3. Storyboard</span>
+        <span id="sceneProgressBadge" class="px-1.5 py-0.2 rounded bg-slate-800 text-emerald-400 font-mono text-[10px]">0/4</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-3.5 sm:px-5 pt-4 space-y-5">
+
+    <!-- BAHAGIAN 1: INFO PRODUK -->
+    <section id="section-produk" class="tx-panel rounded-2xl p-4 sm:p-5 scroll-mt-[156px]">
+      <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800/90">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold flex items-center justify-center shrink-0">
+            01
+          </span>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-bold text-slate-100 leading-tight">Info Produk</h2>
+            <p class="text-[11px] text-slate-400 truncate">Asas brief untuk jana skrip & sudut visual</p>
+          </div>
+        </div>
+        <i data-lucide="package" class="w-4 h-4 text-slate-500 shrink-0"></i>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Nama Produk -->
+        <div>
+          <label for="productName" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Nama Produk
+          </label>
+          <input
+            id="productName"
+            type="text"
+            autocomplete="off"
+            placeholder="cth: Catlink Litter Box, Sambal Merah, Kasut Trail"
+            class="tx-input w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm"
+          />
+        </div>
+
+        <!-- Kategori / Niche -->
+        <div>
+          <label for="productCategory" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Kategori / Niche
+          </label>
+          <input
+            id="productCategory"
+            type="text"
+            list="categorySuggestions"
+            autocomplete="off"
+            placeholder="cth: Home, Food, Fashion, Pet, Beauty..."
+            class="tx-input w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm"
+          />
+          <datalist id="categorySuggestions">
+            <option value="Home"></option>
+            <option value="Food"></option>
+            <option value="Fashion"></option>
+            <option value="Pet Care"></option>
+            <option value="Beauty & Skincare"></option>
+            <option value="Gadget & Tech"></option>
+            <option value="Outdoor & Sports"></option>
+            <option value="Ibu & Bayi"></option>
+          </datalist>
+          <!-- Quick tap chips -->
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" data-cat-chip="Home" class="cat-chip tx-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70">Home</button>
+            <button type="button" data-cat-chip="Food" class="cat-chip tx-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70">Food</button>
+            <button type="button" data-cat-chip="Fashion" class="cat-chip tx-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70">Fashion</button>
+            <button type="button" data-cat-chip="Pet Care" class="cat-chip tx-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70">Pet</button>
+            <button type="button" data-cat-chip="Gadget & Tech" class="cat-chip tx-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70">Gadget</button>
+            <button type="button" data-cat-chip="Beauty & Skincare" class="cat-chip tx-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70">Beauty</button>
+          </div>
+        </div>
+
+        <!-- Platform & Nada/Loghat -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="platform" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Platform
+            </label>
+            <select id="platform" class="tx-input w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm font-medium">
+              <option value="TikTok">TikTok</option>
+              <option value="Reels">Reels</option>
+              <option value="Shopee Video">Shopee Video</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="toneDialect" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Nada / Loghat
+            </label>
+            <select id="toneDialect" class="tx-input w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm font-medium">
+              <option value="BM Santai">BM Santai</option>
+              <option value="Loghat Pantai Timur">Loghat Pantai Timur</option>
+              <option value="Utara">Utara</option>
+              <option value="Formal/Trustworthy">Formal/Trustworthy</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Model / Angle Lock -->
+        <div>
+          <label for="modelAngleLock" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Model / Angle Lock
+          </label>
+          <textarea
+            id="modelAngleLock"
+            rows="2"
+            placeholder="cth: Wajah ekspresif, close-up produk dari bawah, lighting natural daylight"
+            class="tx-input w-full px-3.5 py-3 rounded-xl text-sm leading-relaxed resize-y"
+          ></textarea>
+          <p class="mt-1.5 text-[11px] text-slate-500">
+            Catatan konsistensi wajah/model atau sudut utama produk untuk dikunci pada setiap scene.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAHAGIAN 2: STYLEBIBLE EDITOR -->
+    <section id="section-stylebible" class="tx-panel rounded-2xl p-4 sm:p-5 scroll-mt-[156px]">
+      <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800/90">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center justify-center shrink-0">
+            02
+          </span>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-bold text-slate-100 leading-tight">StyleBible Editor</h2>
+            <p class="text-[11px] text-slate-400 truncate">Kunci visual supaya prompt 4 scene konsisten</p>
+          </div>
+        </div>
+        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-500 shrink-0"></i>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Lighting -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="styleLighting" class="text-xs font-semibold text-slate-300 inline-flex items-center gap-1.5">
+              <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>
+              Lighting
+            </label>
+            <button type="button" data-default-field="styleLighting" class="text-[11px] text-slate-400 hover:text-emerald-300 transition-colors">
+              Set default
+            </button>
+          </div>
+          <textarea
+            id="styleLighting"
+            rows="2"
+            placeholder="cth: Natural daylight window lighting, soft warm shadows, crisp specular highlights on product surface"
+            class="tx-input w-full px-3.5 py-2.5 rounded-xl text-sm leading-relaxed resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Camera Style -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="styleCamera" class="text-xs font-semibold text-slate-300 inline-flex items-center gap-1.5">
+              <i data-lucide="camera" class="w-3.5 h-3.5 text-sky-400"></i>
+              Camera Style
+            </label>
+            <button type="button" data-default-field="styleCamera" class="text-[11px] text-slate-400 hover:text-emerald-300 transition-colors">
+              Set default
+            </button>
+          </div>
+          <textarea
+            id="styleCamera"
+            rows="2"
+            placeholder="cth: Vertical 9:16 UGC handheld shot, 35mm lens, shallow depth of field, subtle dynamic push-in, realistic smartphone texture"
+            class="tx-input w-full px-3.5 py-2.5 rounded-xl text-sm leading-relaxed resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Negative Rules -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="styleNegative" class="text-xs font-semibold text-slate-300 inline-flex items-center gap-1.5">
+              <i data-lucide="shield-ban" class="w-3.5 h-3.5 text-rose-400"></i>
+              Negative Rules
+            </label>
+            <button type="button" data-default-field="styleNegative" class="text-[11px] text-slate-400 hover:text-emerald-300 transition-colors">
+              Set default
+            </button>
+          </div>
+          <textarea
+            id="styleNegative"
+            rows="2"
+            placeholder="cth: No distorted hands, no extra fingers, no watermark, no gibberish text, no blurry logo, no plastic AI skin, no cluttered background"
+            class="tx-input w-full px-3.5 py-2.5 rounded-xl text-sm leading-relaxed resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Action button: Jana Storyboard (JSON Input) -->
+        <div class="pt-2 border-t border-slate-800/80 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button
+              id="btnToggleJsonDrawer"
+              type="button"
+              aria-expanded="false"
+              aria-controls="jsonDrawer"
+              class="tx-btn flex-1 min-h-[48px] px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-bold inline-flex items-center justify-center gap-2"
+            >
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Jana Storyboard (JSON Input)</span>
+              <i id="jsonChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
+            </button>
+
+            <button
+              id="btnCopyGeminiPrompt"
+              type="button"
+              class="tx-btn sm:w-auto min-h-[48px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2"
+            >
+              <i data-lucide="copy" class="w-4 h-4 text-emerald-400"></i>
+              <span>Copy Prompt Gemini</span>
+            </button>
+          </div>
+
+          <!-- Collapsible JSON Input Panel -->
+          <div id="jsonDrawer" class="drawer-content">
+            <div class="drawer-inner">
+              <div class="mt-1 p-3.5 sm:p-4 rounded-xl bg-slate-950/90 border border-slate-700/80 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class="text-xs font-bold text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
+                      <i data-lucide="braces" class="w-3.5 h-3.5 text-sky-400"></i>
+                      Paste JSON dari Gemini / ChatGPT
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                      Paste output JSON 4 scene di bawah, atau <strong class="text-emerald-300">biarkan kosong</strong> untuk auto-jana mock storyboard 4 scene ikut Info Produk & StyleBible anda.
+                    </p>
+                  </div>
+                </div>
+
+                <textarea
+                  id="jsonInputArea"
+                  rows="7"
+                  spellcheck="false"
+                  placeholder='Biarkan kosong untuk mock auto-generate, atau paste JSON cth:&#10;{&#10;  "scenes": [&#10;    { "scene": 1, "vo": "...", "overlay": "...", "visual_prompt": "..." },&#10;    { "scene": 2, "vo": "...", "overlay": "...", "visual_prompt": "..." },&#10;    { "scene": 3, "vo": "...", "overlay": "...", "visual_prompt": "..." },&#10;    { "scene": 4, "vo": "...", "overlay": "...", "visual_prompt": "..." }&#10;  ]&#10;}'
+                  class="tx-input w-full px-3.5 py-3 rounded-xl font-mono text-[12px] leading-relaxed resize-y"
+                ></textarea>
+
+                <!-- Inline Error / Info Message -->
+                <div id="jsonFeedback" class="hidden rounded-xl px-3 py-2.5 text-xs border"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    id="btnApplyJson"
+                    type="button"
+                    class="tx-btn sm:col-span-2 min-h-[46px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold inline-flex items-center justify-center gap-2"
+                  >
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span id="btnApplyJsonLabel">Auto-Jana Mock 4 Scene</span>
+                  </button>
+
+                  <button
+                    id="btnLoadSampleJson"
+                    type="button"
+                    class="tx-btn min-h-[46px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <i data-lucide="file-json" class="w-4 h-4 text-amber-300"></i>
+                    <span>Contoh JSON</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAHAGIAN 3: STORYBOARD 4 SCENE -->
+    <section id="section-storyboard" class="space-y-4 scroll-mt-[156px]">
+      <!-- Section Header -->
+      <div class="tx-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center shrink-0">
+            03
+          </span>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-bold text-slate-100 leading-tight">
+              Storyboard 4 Scene
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              Hook → Feature/Demo → Proof/Comparison → CTA
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnAppendStyleAll"
+            type="button"
+            class="tx-btn min-h-[38px] px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 inline-flex items-center gap-1.5"
+            title="Suntik Lighting, Camera Style, Angle Lock & Negative Rules ke semua 4 Visual Prompt"
+          >
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-300"></i>
+            <span>Sync StyleBible → Prompts</span>
+          </button>
+
+          <button
+            id="btnCopyAllScript"
+            type="button"
+            class="tx-btn min-h-[38px] px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-sky-300"></i>
+            <span>Copy Semua VO</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Scene Cards Container -->
+      <div id="scenesContainer" class="space-y-4">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="pt-2 pb-4 text-center text-[11px] text-slate-500 space-y-1">
+      <p>Semua draf disimpan secara automatik dalam <code class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 font-mono text-[10px]">localStorage</code> pelayar Chrome Android anda.</p>
+      <p class="text-slate-600">Affiliate Storyboard Generator • Single-file HTML MVP</p>
+    </footer>
+  </main>
+
+  <!-- Reset Confirmation Modal (Mobile Bottom-Sheet friendly) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="w-full max-w-sm tx-panel rounded-2xl p-5 space-y-4 safe-bottom border-slate-700">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center">
+          <i data-lucide="triangle-alert" class="w-5 h-5 text-rose-400"></i>
+        </div>
+        <div>
+          <h3 id="resetModalTitle" class="text-base font-bold text-slate-100">Reset / Clear All?</h3>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+            Semua info produk, StyleBible, input JSON dan draf 4 scene yang tersimpan dalam telefon ini akan dipadam.
+          </p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btnCancelReset" type="button" class="tx-btn min-h-[46px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold">
+          Batal
+        </button>
+        <button id="btnConfirmReset" type="button" class="tx-btn min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">
+          Ya, Padam Semua
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900/95 border border-emerald-500/40 text-slate-100 text-xs font-semibold shadow-2xl whitespace-nowrap max-w-[92vw]"
+    style="bottom: calc(1.25rem + env(safe-area-inset-bottom));"
+  >
+    <i id="toastIcon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastText" class="truncate">Copied!</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'affiliate_storyboard_mvp_v1';
+
+      const DEFAULT_STYLE_BIBLE = {
+        lighting: 'Natural daylight window lighting, soft warm fill, crisp realistic highlights on product surface',
+        camera: 'Vertical 9:16 handheld UGC smartphone style, 35mm equivalent lens, shallow depth of field, smooth subtle push-in movement',
+        negative: 'No distorted hands, no extra fingers, no watermark, no gibberish text, no blurry logo, no plastic AI skin, avoid cluttered messy background'
+      };
+
+      const SCENE_META = [
+        {
+          id: 1,
+          shortLabel: 'HOOK',
+          label: 'Scene 1: Hook (0-2s)',
+          timing: '0-2s',
+          badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+          accentBorder: 'focus:border-rose-400/70',
+          voPlaceholder: 'Ayat pembuka 2 saat pertama yang hentikan scroll...',
+          overlayPlaceholder: 'cth: "RUGI BARU TAHU BENDA NI!"',
+          visualPlaceholder: 'Visual prompt Google Flow untuk hook 0-2s (ekspresi terkejut, produk dekat kamera)...'
+        },
+        {
+          id: 2,
+          shortLabel: 'DEMO',
+          label: 'Scene 2: Feature/Demo (2-7s)',
+          timing: '2-7s',
+          badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+          accentBorder: 'focus:border-sky-400/70',
+          voPlaceholder: 'Terangkan ciri utama sambil tunjuk cara guna...',
+          overlayPlaceholder: 'cth: "Sekali tekan terus settle • Jimat masa"',
+          visualPlaceholder: 'Visual prompt Google Flow untuk demo fungsi utama / close-up tekstur produk...'
+        },
+        {
+          id: 3,
+          shortLabel: 'PROOF',
+          label: 'Scene 3: Proof/Comparison (7-12s)',
+          timing: '7-12s',
+          badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          accentBorder: 'focus:border-amber-400/70',
+          voPlaceholder: 'Tunjuk bukti sebelum vs selepas atau perbandingan ketara...',
+          overlayPlaceholder: 'cth: "Sebelum vs Selepas • Nampak beza terus!"',
+          visualPlaceholder: 'Visual prompt Google Flow untuk perbandingan sebelum/selepas atau bukti hasil...'
+        },
+        {
+          id: 4,
+          shortLabel: 'CTA',
+          label: 'Scene 4: CTA (12-15s)',
+          timing: '12-15s',
+          badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          accentBorder: 'focus:border-emerald-400/70',
+          voPlaceholder: 'Ajakan bertindak (beg kuning / link bio / grab promo)...',
+          overlayPlaceholder: 'cth: "Klik beg kuning sekarang selagi stok ada!"',
+          visualPlaceholder: 'Visual prompt Google Flow untuk shot penutup produk + isyarat tangan ke bawah...'
+        }
+      ];
+
+      function createEmptyScenes() {
+        return SCENE_META.map(meta => ({
+          id: meta.id,
+          label: meta.label,
+          timing: meta.timing,
+          vo: '',
+          overlay: '',
+          visualPrompt: ''
+        }));
+      }
+
+      function createDefaultState() {
+        return {
+          product: {
+            name: '',
+            category: '',
+            platform: 'TikTok',
+            tone: 'BM Santai',
+            angleLock: ''
+          },
+          styleBible: { ...DEFAULT_STYLE_BIBLE },
+          jsonDraft: '',
+          scenes: createEmptyScenes(),
+          updatedAt: null
+        };
+      }
+
+      let state = loadState();
+      let saveTimer = null;
+      let toastTimer = null;
+
+      // DOM elements
+      const el = {
+        productName: document.getElementById('productName'),
+        productCategory: document.getElementById('productCategory'),
+        platform: document.getElementById('platform'),
+        toneDialect: document.getElementById('toneDialect'),
+        modelAngleLock: document.getElementById('modelAngleLock'),
+        styleLighting: document.getElementById('styleLighting'),
+        styleCamera: document.getElementById('styleCamera'),
+        styleNegative: document.getElementById('styleNegative'),
+        jsonDrawer: document.getElementById('jsonDrawer'),
+        jsonChevron: document.getElementById('jsonChevron'),
+        btnToggleJsonDrawer: document.getElementById('btnToggleJsonDrawer'),
+        btnCopyGeminiPrompt: document.getElementById('btnCopyGeminiPrompt'),
+        jsonInputArea: document.getElementById('jsonInputArea'),
+        jsonFeedback: document.getElementById('jsonFeedback'),
+        btnApplyJson: document.getElementById('btnApplyJson'),
+        btnApplyJsonLabel: document.getElementById('btnApplyJsonLabel'),
+        btnLoadSampleJson: document.getElementById('btnLoadSampleJson'),
+        scenesContainer: document.getElementById('scenesContainer'),
+        sceneProgressBadge: document.getElementById('sceneProgressBadge'),
+        btnAppendStyleAll: document.getElementById('btnAppendStyleAll'),
+        btnCopyAllScript: document.getElementById('btnCopyAllScript'),
+        btnReset: document.getElementById('btnReset'),
+        btnExportJson: document.getElementById('btnExportJson'),
+        resetModal: document.getElementById('resetModal'),
+        btnCancelReset: document.getElementById('btnCancelReset'),
+        btnConfirmReset: document.getElementById('btnConfirmReset'),
+        saveDotTop: document.getElementById('saveDotTop'),
+        saveTextTop: document.getElementById('saveTextTop'),
+        saveDotMobile: document.getElementById('saveDotMobile'),
+        saveTextMobile: document.getElementById('saveTextMobile'),
+        toast: document.getElementById('toast'),
+        toastIcon: document.getElementById('toastIcon'),
+        toastText: document.getElementById('toastText')
+      };
+
+      // Safe localStorage load
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const defaults = createDefaultState();
+
+          return {
+            product: {
+              ...defaults.product,
+              ...(parsed.product || {})
+            },
+            styleBible: {
+              lighting: parsed.styleBible?.lighting ?? defaults.styleBible.lighting,
+              camera: parsed.styleBible?.camera ?? defaults.styleBible.camera,
+              negative: parsed.styleBible?.negative ?? defaults.styleBible.negative
+            },
+            jsonDraft: typeof parsed.jsonDraft === 'string' ? parsed.jsonDraft : '',
+            scenes: SCENE_META.map((meta, idx) => {
+              const saved = Array.isArray(parsed.scenes) ? parsed.scenes[idx] : null;
+              return {
+                id: meta.id,
+                label: meta.label,
+                timing: meta.timing,
+                vo: typeof saved?.vo === 'string' ? saved.vo : '',
+                overlay: typeof saved?.overlay === 'string' ? saved.overlay : '',
+                visualPrompt: typeof saved?.visualPrompt === 'string' ? saved.visualPrompt : ''
+              };
+            }),
+            updatedAt: parsed.updatedAt || null
+          };
+        } catch (err) {
+          console.warn('Gagal baca localStorage:', err);
+          return createDefaultState();
+        }
+      }
+
+      // Persist immediately or debounced
+      function scheduleSave(immediate = false) {
+        setSaveIndicator('saving');
+        if (saveTimer) clearTimeout(saveTimer);
+
+        const perform = () => {
+          try {
+            state.updatedAt = new Date().toISOString();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            setSaveIndicator('saved');
+          } catch (err) {
+            console.warn('Gagal simpan localStorage:', err);
+            setSaveIndicator('error');
+          }
+        };
+
+        if (immediate) {
+          perform();
+        } else {
+          saveTimer = setTimeout(perform, 150);
+        }
+      }
+
+      function setSaveIndicator(status) {
+        if (status === 'saving') {
+          el.saveDotTop.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+          el.saveTextTop.textContent = 'Menyimpan...';
+          el.saveDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+          el.saveTextMobile.textContent = 'Save...';
+        } else if (status === 'error') {
+          el.saveDotTop.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+          el.saveTextTop.textContent = 'Storan penuh';
+          el.saveDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+          el.saveTextMobile.textContent = 'Ralat';
+        } else {
+          const timeStr = state.updatedAt
+            ? new Date(state.updatedAt).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' })
+            : '';
+          el.saveDotTop.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          el.saveTextTop.textContent = timeStr ? `Tersimpan ${timeStr}` : 'Auto-save aktif';
+          el.saveDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          el.saveTextMobile.textContent = 'Saved';
+        }
+      }
+
+      // Toast helper
+      function showToast(message, variant = 'success') {
+        if (toastTimer) clearTimeout(toastTimer);
+
+        const iconMap = {
+          success: { name: 'check-circle-2', cls: 'w-4 h-4 text-emerald-400 shrink-0', border: 'border-emerald-500/40' },
+          info: { name: 'info', cls: 'w-4 h-4 text-sky-400 shrink-0', border: 'border-sky-500/40' },
+          error: { name: 'alert-circle', cls: 'w-4 h-4 text-rose-400 shrink-0', border: 'border-rose-500/40' }
+        };
+        const cfg = iconMap[variant] || iconMap.success;
+
+        el.toast.className = `fixed left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900/95 border ${cfg.border} text-slate-100 text-xs font-semibold shadow-2xl whitespace-nowrap max-w-[92vw] toast-show`;
+        el.toast.innerHTML = `<i data-lucide="${cfg.name}" class="${cfg.cls}"></i><span class="truncate">${escapeHtml(message)}</span>`;
+        refreshIcons();
+
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add('hidden');
+          el.toast.classList.remove('flex', 'toast-show');
+        }, 2300);
+      }
+
+      // Android Chrome safe clipboard copy (works on https, localhost & file://)
+      async function copyText(text) {
+        if (!text || !text.trim()) {
+          showToast('Tiada teks untuk disalin', 'info');
+          return false;
+        }
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {
+          // fall back below
+        }
+        try {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.top = '-9999px';
+          temp.style.left = '-9999px';
+          document.body.appendChild(temp);
+          temp.focus();
+          temp.select();
+          temp.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(temp);
+          return ok;
+        } catch (err) {
+          console.error('Copy gagal:', err);
+          return false;
+        }
+      }
+
+      function setButtonCopied(buttonEl, originalHtml, labelText = 'Copied!') {
+        buttonEl.classList.add('!bg-emerald-500', '!text-slate-950', '!border-emerald-400');
+        buttonEl.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>${labelText}</span>`;
+        refreshIcons();
+        clearTimeout(buttonEl._copyResetTimer);
+        buttonEl._copyResetTimer = setTimeout(() => {
+          buttonEl.classList.remove('!bg-emerald-500', '!text-slate-950', '!border-emerald-400');
+          buttonEl.innerHTML = originalHtml;
+          refreshIcons();
+        }, 1800);
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      // Escape HTML safely for template strings
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Estimate speaking duration for BM VO (~12-14 chars/sec conversational)
+      function voStatsText(text) {
+        const len = text.trim().length;
+        if (!len) return '0 aksara';
+        const words = text.trim().split(/\s+/).length;
+        const estSec = Math.max(1, Math.round(words / 2.6));
+        return `${words} patah • ~${estSec}s`;
+      }
+
+      function updateProgressBadge() {
+        const filled = state.scenes.filter(s => s.vo.trim() || s.overlay.trim() || s.visualPrompt.trim()).length;
+        el.sceneProgressBadge.textContent = `${filled}/4`;
+      }
+
+      function updateApplyButtonLabel() {
+        const hasJson = el.jsonInputArea.value.trim().length > 0;
+        el.btnApplyJsonLabel.textContent = hasJson ? 'Terapkan JSON ke 4 Scene' : 'Auto-Jana Mock 4 Scene';
+      }
+
+      function buildStyleSuffix() {
+        const parts = [];
+        const angle = state.product.angleLock.trim();
+        const lighting = state.styleBible.lighting.trim();
+        const camera = state.styleBible.camera.trim();
+        const negative = state.styleBible.negative.trim();
+
+        if (angle) parts.push(`Subject/Angle Lock: ${angle}.`);
+        if (lighting) parts.push(`Lighting: ${lighting}.`);
+        if (camera) parts.push(`Camera: ${camera}.`);
+        if (negative) parts.push(`Negative rules: ${negative}.`);
+        return parts.join(' ');
+      }
+
+      function getPlatformCtaWord(platform) {
+        if (platform === 'Shopee Video') return 'beg oren';
+        if (platform === 'Reels') return 'link kat bio';
+        return 'beg kuning';
+      }
+
+      function getPlatformHashtags(platform, productName, category) {
+        const cleanTag = (str) => str.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const tags = ['#affiliatemalaysia', '#racunproduk'];
+        if (platform === 'TikTok') tags.push('#tiktokmademebuyit', '#begkuning');
+        if (platform === 'Shopee Video') tags.push('#shopeefinds', '#shopeemalaysia');
+        if (platform === 'Reels') tags.push('#reelsmalaysia', '#wajibtry');
+        if (category && cleanTag(category)) tags.push(`#${cleanTag(category)}`);
+        if (productName && cleanTag(productName)) tags.push(`#${cleanTag(productName).slice(0, 22)}`);
+        return tags.slice(0, 6).join(' ');
+      }
+
+      // Generate realistic 4-scene mock storyboard tailored to Tone/Loghat & Platform
+      function generateMockStoryboard() {
+        const product = state.product.name.trim() || 'Produk Viral Ni';
+        const category = state.product.category.trim() || 'Lifestyle';
+        const platform = state.product.platform || 'TikTok';
+        const tone = state.product.tone || 'BM Santai';
+        const ctaSpot = getPlatformCtaWord(platform);
+        const styleSuffix = buildStyleSuffix();
+
+        const scripts = {
+          'BM Santai': [
+            {
+              vo: `Seriuslah baru sekarang aku tahu pasal ${product} ni?! Menyesal tak grab dari awal!`,
+              overlay: `RUGI BARU TAHU ${product.toUpperCase()} NI!`
+            },
+            {
+              vo: `Tengok ni, pakai memang senang gila. Rekaan dia kemas, kualiti padu, kerja harian terus jimat masa.`,
+              overlay: `SENANG GUNA • KUALITI PADU • JIMAT MASA`
+            },
+            {
+              vo: `Beza gila dengan cara lama yang leceh tu. Lepas tukar guna ${product}, hasil dia terus nampak lain macam!`,
+              overlay: `SEBELUM vs SELEPAS • BEZA KETARA!`
+            },
+            {
+              vo: `Kalau korang nak rasa sendiri, tekan ${ctaSpot} sekarang sementara stok promo masih ada!`,
+              overlay: `KLIK ${ctaSpot.toUpperCase()} SEKARANG!`
+            }
+          ],
+          'Loghat Pantai Timur': [
+            {
+              vo: `Allahu, awok dok tahu lagi ko pasal ${product} ni? Sekali cuba memang jatuh hati lalu!`,
+              overlay: `MEMANG PADU BOH! ${product.toUpperCase()}`
+            },
+            {
+              vo: `Mudoh benor nak guna, tak payah pening kepala. Kualiti molek, tahan lasak, berbaloi sungguh dengan harga.`,
+              overlay: `MUDOH GUNA • KUALITI MOLEK`
+            },
+            {
+              vo: `Dulu pakai hok lama dok puas hati langsung. Lepas pakai ${product} ni, memang nampak beza besor doh!`,
+              overlay: `BEZA BESOR DARI HOK LAMA!`
+            },
+            {
+              vo: `Dok usah tunggu lama-lama, klik ${ctaSpot} la ni jugok sebelum stok habis kena sambar!`,
+              overlay: `TEKAN ${ctaSpot.toUpperCase()} LA NI!`
+            }
+          ],
+          'Utara': [
+            {
+              vo: `Hampa takkan tak tahu lagi pasal ${product} ni? Sekali guna ja terus jatuh cinta habih!`,
+              overlay: `HAMPA WAJIB TRY ${product.toUpperCase()}!`
+            },
+            {
+              vo: `Senang gila nak pakai, kualiti dia memang elok sungguh. Jimat masa, tak payah dok kalut lagi dah.`,
+              overlay: `ELOK SUNGGUH • TAK KALUT DAH`
+            },
+            {
+              vo: `Dulu pakai jenis lama menyusahkan betui. Bila tukar ke ${product}, haa tengok sendiri hasil dia!`,
+              overlay: `SEBELUM vs SELEPAS • PADU!`
+            },
+            {
+              vo: `Mai cepat tekan ${ctaSpot} la ni jugak sebelum harga naik atau stok habis!`,
+              overlay: `KLIK ${ctaSpot.toUpperCase()} CEPAT!`
+            }
+          ],
+          'Formal/Trustworthy': [
+            {
+              vo: `Ramai pengguna masih terlepas pandang kelebihan sebenar ${product} untuk keperluan ${category} harian.`,
+              overlay: `SOLUSI ${category.toUpperCase()}: ${product.toUpperCase()}`
+            },
+            {
+              vo: `Direka dengan kemasan berkualiti dan fungsi praktikal, ${product} membantu menjimatkan masa serta tenaga anda.`,
+              overlay: `PRAKTIKAL • BERKUALITI • JIMAT MASA`
+            },
+            {
+              vo: `Berbanding pilihan biasa, perbezaan hasil penggunaan ${product} dapat dilihat dengan jelas sejak hari pertama.`,
+              overlay: `PERBANDINGAN JELAS SEBELUM & SELEPAS`
+            },
+            {
+              vo: `Dapatkan ${product} yang original hari ini melalui ${ctaSpot} sebelum promosi tamat.`,
+              overlay: `DAPATKAN MELALUI ${ctaSpot.toUpperCase()}`
+            }
+          ]
+        };
+
+        const chosen = scripts[tone] || scripts['BM Santai'];
+
+        const visualBases = [
+          `Scene 1 Hook (0-2s): Fast attention-grabbing opening shot of a Malaysian creator looking genuinely surprised while holding ${product} close to camera, crisp product reveal, clean home/${category} background.`,
+          `Scene 2 Feature/Demo (2-7s): Smooth close-up hands-on demonstration highlighting the key features, build quality and ease of use of ${product}, natural fluid motion, crisp texture detail.`,
+          `Scene 3 Proof/Comparison (7-12s): Clear visual proof showing before-and-after transformation and side-by-side comparison using ${product}, satisfying result reveal with clear focus on product performance.`,
+          `Scene 4 CTA (12-15s): Hero closing shot of ${product} placed cleanly in frame with smiling creator gently gesturing downward toward bottom shopping link icon, confident trustworthy mood.`
+        ];
+
+        return SCENE_META.map((meta, idx) => ({
+          id: meta.id,
+          label: meta.label,
+          timing: meta.timing,
+          vo: chosen[idx].vo,
+          overlay: chosen[idx].overlay,
+          visualPrompt: `${visualBases[idx]}${styleSuffix ? ' ' + styleSuffix : ''}`
+        }));
+      }
+
+      // Extract & parse JSON safely (even if wrapped in ```json fences)
+      function parseStoryboardJson(rawText) {
+        let cleaned = rawText.trim();
+        // Strip markdown code fences if user copied directly from Gemini/ChatGPT
+        const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (fenceMatch && fenceMatch[1]) {
+          cleaned = fenceMatch[1].trim();
+        }
+
+        const data = JSON.parse(cleaned);
+        let sceneArray = null;
+
+        if (Array.isArray(data)) {
+          sceneArray = data;
+        } else if (data && Array.isArray(data.scenes)) {
+          sceneArray = data.scenes;
+        } else if (data && Array.isArray(data.storyboard)) {
+          sceneArray = data.storyboard;
+        } else if (data && data.data && Array.isArray(data.data.scenes)) {
+          sceneArray = data.data.scenes;
+        }
+
+        if (!sceneArray || sceneArray.length === 0) {
+          throw new Error('JSON mesti mengandungi array "scenes" (atau array 4 objek scene).');
+        }
+
+        const mapped = SCENE_META.map((meta, idx) => {
+          const item = sceneArray[idx] || {};
+          return {
+            id: meta.id,
+            label: meta.label,
+            timing: meta.timing,
+            vo: String(item.vo ?? item.voiceover ?? item.script ?? item.skrip ?? '').trim(),
+            overlay: String(item.overlay ?? item.overlay_text ?? item.overlayText ?? item.teks_skrin ?? '').trim(),
+            visualPrompt: String(item.visual_prompt ?? item.visualPrompt ?? item.prompt ?? item.visual ?? '').trim()
+          };
+        });
+
+        // Optional: sync product/styleBible if provided in full export JSON
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
+          if (data.product && typeof data.product === 'object') {
+            if (data.product.name) state.product.name = String(data.product.name);
+            if (data.product.category) state.product.category = String(data.product.category);
+            if (data.product.platform) state.product.platform = String(data.product.platform);
+            if (data.product.tone) state.product.tone = String(data.product.tone);
+            if (data.product.angleLock) state.product.angleLock = String(data.product.angleLock);
+          }
+          if (data.styleBible && typeof data.styleBible === 'object') {
+            if (typeof data.styleBible.lighting === 'string') state.styleBible.lighting = data.styleBible.lighting;
+            if (typeof data.styleBible.camera === 'string') state.styleBible.camera = data.styleBible.camera;
+            if (typeof data.styleBible.negative === 'string') state.styleBible.negative = data.styleBible.negative;
+          }
+        }
+
+        return mapped;
+      }
+
+      // Render 4 Scene Cards
+      function renderScenes() {
+        el.scenesContainer.innerHTML = SCENE_META.map((meta, idx) => {
+          const s = state.scenes[idx] || { vo: '', overlay: '', visualPrompt: '' };
+          return `
+            <article class="tx-panel rounded-2xl p-4 sm:p-5 space-y-4" data-scene-card="${meta.id}">
+              <!-- Card Header -->
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800/90">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold tracking-wider uppercase shrink-0 ${meta.badgeClass}">
+                    ${meta.shortLabel}
+                  </span>
+                  <h3 class="text-sm sm:text-[15px] font-bold text-slate-100 truncate">
+                    ${escapeHtml(meta.label)}
+                  </h3>
+                </div>
+                <span id="voStat-${meta.id}" class="text-[10px] sm:text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
+                  ${voStatsText(s.vo)}
+                </span>
+              </div>
+
+              <!-- Voiceover (VO) -->
+              <div>
+                <label for="scene-${meta.id}-vo" class="flex items-center gap-1.5 text-xs font-semibold text-slate-300 mb-1.5">
+                  <i data-lucide="mic" class="w-3.5 h-3.5 text-emerald-400"></i>
+                  Voiceover (VO) — Skrip BM
+                </label>
+                <textarea
+                  id="scene-${meta.id}-vo"
+                  data-scene-idx="${idx}"
+                  data-field="vo"
+                  rows="3"
+                  placeholder="${escapeHtml(meta.voPlaceholder)}"
+                  class="tx-input ${meta.accentBorder} w-full px-3.5 py-3 rounded-xl text-sm leading-relaxed resize-y"
+                >${escapeHtml(s.vo)}</textarea>
+              </div>
+
+              <!-- Overlay Text -->
+              <div>
+                <label for="scene-${meta.id}-overlay" class="flex items-center gap-1.5 text-xs font-semibold text-slate-300 mb-1.5">
+                  <i data-lucide="type" class="w-3.5 h-3.5 text-amber-400"></i>
+                  Overlay Text (Teks atas skrin)
+                </label>
+                <textarea
+                  id="scene-${meta.id}-overlay"
+                  data-scene-idx="${idx}"
+                  data-field="overlay"
+                  rows="2"
+                  placeholder="${escapeHtml(meta.overlayPlaceholder)}"
+                  class="tx-input ${meta.accentBorder} w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide leading-snug resize-y"
+                >${escapeHtml(s.overlay)}</textarea>
+              </div>
+
+              <!-- Visual Prompt (Google Flow) -->
+              <div>
+                <label for="scene-${meta.id}-visual" class="flex items-center gap-1.5 text-xs font-semibold text-slate-300 mb-1.5">
+                  <i data-lucide="video" class="w-3.5 h-3.5 text-sky-400"></i>
+                  Visual Prompt (Google Flow)
+                </label>
+                <textarea
+                  id="scene-${meta.id}-visual"
+                  data-scene-idx="${idx}"
+                  data-field="visualPrompt"
+                  rows="4"
+                  placeholder="${escapeHtml(meta.visualPlaceholder)}"
+                  class="tx-input ${meta.accentBorder} w-full px-3.5 py-3 rounded-xl font-mono text-[12px] leading-relaxed resize-y text-slate-200"
+                >${escapeHtml(s.visualPrompt)}</textarea>
+              </div>
+
+              <!-- Touch-friendly Copy Actions -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  data-copy-visual="${idx}"
+                  class="tx-btn min-h-[46px] px-3.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-200 text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-2"
+                >
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  <span>Copy Visual Prompt</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-copy-vo="${idx}"
+                  class="tx-btn min-h-[46px] px-3.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-2"
+                >
+                  <i data-lucide="message-square-text" class="w-4 h-4 text-emerald-400"></i>
+                  <span>Copy VO &amp; Caption</span>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        // Wire scene inputs
+        el.scenesContainer.querySelectorAll('textarea[data-scene-idx]').forEach(textarea => {
+          textarea.addEventListener('input', (e) => {
+            const idx = Number(e.target.dataset.sceneIdx);
+            const field = e.target.dataset.field;
+            state.scenes[idx][field] = e.target.value;
+            if (field === 'vo') {
+              const statEl = document.getElementById(`voStat-${SCENE_META[idx].id}`);
+              if (statEl) statEl.textContent = voStatsText(e.target.value);
+            }
+            updateProgressBadge();
+            scheduleSave(false);
+          });
+        });
+
+        // Wire Copy Visual Prompt buttons
+        el.scenesContainer.querySelectorAll('button[data-copy-visual]').forEach(btn => {
+          const originalHtml = btn.innerHTML;
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.dataset.copyVisual);
+            const promptText = state.scenes[idx].visualPrompt.trim();
+            const ok = await copyText(promptText);
+            if (ok) {
+              setButtonCopied(btn, originalHtml, 'Copied!');
+              showToast(`Visual Prompt Scene ${idx + 1} disalin!`, 'success');
+            }
+          });
+        });
+
+        // Wire Copy VO & Caption buttons
+        el.scenesContainer.querySelectorAll('button[data-copy-vo]').forEach(btn => {
+          const originalHtml = btn.innerHTML;
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.dataset.copyVo);
+            const scene = state.scenes[idx];
+            const vo = scene.vo.trim();
+            const overlay = scene.overlay.trim();
+
+            if (!vo && !overlay) {
+              showToast('VO & Overlay masih kosong', 'info');
+              return;
+            }
+
+            const hashtags = getPlatformHashtags(
+              state.product.platform,
+              state.product.name,
+              state.product.category
+            );
+            const lines = [];
+            lines.push(`[${SCENE_META[idx].label}]`);
+            if (vo) lines.push(`VO: ${vo}`);
+            if (overlay) lines.push(`Overlay Text: ${overlay}`);
+            if (idx === 3) {
+              lines.push(`\nCaption: ${state.product.name || 'Produk best'} wajib ada! ${hashtags}`);
+            } else {
+              lines.push(`Hashtags: ${hashtags}`);
+            }
+
+            const ok = await copyText(lines.join('\n'));
+            if (ok) {
+              setButtonCopied(btn, originalHtml, 'Copied!');
+              showToast(`VO & Caption Scene ${idx + 1} disalin!`, 'success');
+            }
+          });
+        });
+
+        updateProgressBadge();
+        refreshIcons();
+      }
+
+      // Sync form inputs from state
+      function populateInputs() {
+        el.productName.value = state.product.name;
+        el.productCategory.value = state.product.category;
+        el.platform.value = state.product.platform;
+        el.toneDialect.value = state.product.tone;
+        el.modelAngleLock.value = state.product.angleLock;
+
+        el.styleLighting.value = state.styleBible.lighting;
+        el.styleCamera.value = state.styleBible.camera;
+        el.styleNegative.value = state.styleBible.negative;
+
+        el.jsonInputArea.value = state.jsonDraft;
+        updateApplyButtonLabel();
+        setSaveIndicator('saved');
+      }
+
+      function showJsonFeedback(msg, isError = false) {
+        el.jsonFeedback.textContent = msg;
+        el.jsonFeedback.className = isError
+          ? 'rounded-xl px-3 py-2.5 text-xs border bg-rose-950/50 border-rose-500/40 text-rose-200'
+          : 'rounded-xl px-3 py-2.5 text-xs border bg-emerald-950/50 border-emerald-500/40 text-emerald-200';
+      }
+
+      function hideJsonFeedback() {
+        el.jsonFeedback.className = 'hidden';
+      }
+
+      function toggleJsonDrawer(forceOpen) {
+        const isOpen = el.jsonDrawer.classList.contains('open');
+        const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
+        el.jsonDrawer.classList.toggle('open', nextOpen);
+        el.btnToggleJsonDrawer.setAttribute('aria-expanded', String(nextOpen));
+        el.jsonChevron.style.transform = nextOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+
+      // Export current state as JSON file
+      function exportJson() {
+        const payload = {
+          app: 'Affiliate Storyboard Generator',
+          workflow: 'Affiliate ChatGPT + Codex',
+          version: '1.0-mvp',
+          exportedAt: new Date().toISOString(),
+          product: { ...state.product },
+          styleBible: { ...state.styleBible },
+          scenes: state.scenes.map(s => ({
+            scene: s.id,
+            label: s.label,
+            timing: s.timing,
+            vo: s.vo,
+            overlay_text: s.overlay,
+            visual_prompt: s.visualPrompt
+          }))
+        };
+
+        const slug = (state.product.name || 'draf')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 32) || 'draf';
+        const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const filename = `storyboard-${slug}-${dateStamp}.json`;
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast(`Dieksport: ${filename}`, 'success');
+      }
+
+      // Bind all events
+      function bindEvents() {
+        // Bahagian 1 bindings
+        el.productName.addEventListener('input', (e) => {
+          state.product.name = e.target.value;
+          scheduleSave(false);
+        });
+        el.productCategory.addEventListener('input', (e) => {
+          state.product.category = e.target.value;
+          scheduleSave(false);
+        });
+        el.platform.addEventListener('change', (e) => {
+          state.product.platform = e.target.value;
+          scheduleSave(true);
+        });
+        el.toneDialect.addEventListener('change', (e) => {
+          state.product.tone = e.target.value;
+          scheduleSave(true);
+        });
+        el.modelAngleLock.addEventListener('input', (e) => {
+          state.product.angleLock = e.target.value;
+          scheduleSave(false);
+        });
+
+        // Category quick chips
+        document.querySelectorAll('.cat-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const val = chip.dataset.catChip;
+            el.productCategory.value = val;
+            state.product.category = val;
+            scheduleSave(true);
+            showToast(`Kategori: ${val}`, 'info');
+          });
+        });
+
+        // Bahagian 2 StyleBible bindings
+        el.styleLighting.addEventListener('input', (e) => {
+          state.styleBible.lighting = e.target.value;
+          scheduleSave(false);
+        });
+        el.styleCamera.addEventListener('input', (e) => {
+          state.styleBible.camera = e.target.value;
+          scheduleSave(false);
+        });
+        el.styleNegative.addEventListener('input', (e) => {
+          state.styleBible.negative = e.target.value;
+          scheduleSave(false);
+        });
+
+        // Set default field buttons
+        document.querySelectorAll('button[data-default-field]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.defaultField;
+            const keyMap = {
+              styleLighting: 'lighting',
+              styleCamera: 'camera',
+              styleNegative: 'negative'
+            };
+            const key = keyMap[id];
+            if (!key) return;
+            state.styleBible[key] = DEFAULT_STYLE_BIBLE[key];
+            el[id].value = DEFAULT_STYLE_BIBLE[key];
+            scheduleSave(true);
+            showToast('Default StyleBible dipulihkan', 'info');
+          });
+        });
+
+        // JSON drawer toggle
+        el.btnToggleJsonDrawer.addEventListener('click', () => {
+          toggleJsonDrawer();
+        });
+
+        el.jsonInputArea.addEventListener('input', (e) => {
+          state.jsonDraft = e.target.value;
+          updateApplyButtonLabel();
+          hideJsonFeedback();
+          scheduleSave(false);
+        });
+
+        // Copy Gemini meta-prompt
+        const origGeminiHtml = el.btnCopyGeminiPrompt.innerHTML;
+        el.btnCopyGeminiPrompt.addEventListener('click', async () => {
+          const p = state.product;
+          const sb = state.styleBible;
+          const metaPrompt = [
+            'Anda adalah pakar skrip video affiliate Malaysia & prompt engineer Google Flow.',
+            'Sila jana output dalam format JSON SAHAJA (tanpa penerangan tambahan) mengikut skema berikut:',
+            '',
+            `Produk: ${p.name || '(Isi nama produk)'}`,
+            `Kategori/Niche: ${p.category || '(Isi kategori)'}`,
+            `Platform: ${p.platform}`,
+            `Nada/Loghat VO: ${p.tone}`,
+            `Model/Angle Lock: ${p.angleLock || 'Wajah ekspresif, close-up produk, natural daylight'}`,
+            '',
+            'StyleBible (WAJIB masukkan dalam setiap visual_prompt):',
+            `- Lighting: ${sb.lighting}`,
+            `- Camera Style: ${sb.camera}`,
+            `- Negative Rules: ${sb.negative}`,
+            '',
+            'Skema JSON (4 Scene: 1=Hook 0-2s, 2=Feature/Demo 2-7s, 3=Proof/Comparison 7-12s, 4=CTA 12-15s):',
+            '{',
+            '  "scenes": [',
+            '    { "scene": 1, "vo": "...", "overlay": "...", "visual_prompt": "..." },',
+            '    { "scene": 2, "vo": "...", "overlay": "...", "visual_prompt": "..." },',
+            '    { "scene": 3, "vo": "...", "overlay": "...", "visual_prompt": "..." },',
+            '    { "scene": 4, "vo": "...", "overlay": "...", "visual_prompt": "..." }',
+            '  ]',
+            '}'
+          ].join('\n');
+
+          const ok = await copyText(metaPrompt);
+          if (ok) {
+            setButtonCopied(el.btnCopyGeminiPrompt, origGeminiHtml, 'Prompt Disalin!');
+            showToast('Prompt Gemini disalin — paste ke Gemini!', 'success');
+          }
+        });
+
+        // Load sample JSON into textarea
+        el.btnLoadSampleJson.addEventListener('click', () => {
+          const mockScenes = generateMockStoryboard();
+          const sample = {
+            scenes: mockScenes.map(s => ({
+              scene: s.id,
+              vo: s.vo,
+              overlay: s.overlay,
+              visual_prompt: s.visualPrompt
+            }))
+          };
+          const formatted = JSON.stringify(sample, null, 2);
+          el.jsonInputArea.value = formatted;
+          state.jsonDraft = formatted;
+          updateApplyButtonLabel();
+          showJsonFeedback('Contoh JSON dimuatkan. Tekan "Terapkan JSON ke 4 Scene" untuk guna.', false);
+          scheduleSave(true);
+        });
+
+        // Apply JSON or Auto-generate Mock 4 Scene if empty
+        el.btnApplyJson.addEventListener('click', () => {
+          const raw = el.jsonInputArea.value.trim();
+
+          if (!raw) {
+            state.scenes = generateMockStoryboard();
+            renderScenes();
+            scheduleSave(true);
+            showJsonFeedback('Mock 4 scene berjaya dijana ikut Info Produk & StyleBible anda!', false);
+            showToast('Mock storyboard 4 scene dijana!', 'success');
+            document.getElementById('section-storyboard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+
+          try {
+            const parsedScenes = parseStoryboardJson(raw);
+            state.scenes = parsedScenes;
+            populateInputs();
+            renderScenes();
+            scheduleSave(true);
+            showJsonFeedback('JSON berjaya dibaca dan diterapkan ke 4 scene!', false);
+            showToast('4 scene berjaya dikemas kini dari JSON!', 'success');
+            document.getElementById('section-storyboard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } catch (err) {
+            showJsonFeedback(`Ralat format JSON: ${err.message}`, true);
+            showToast('Format JSON tidak sah', 'error');
+          }
+        });
+
+        // Sync StyleBible to all 4 visual prompts
+        el.btnAppendStyleAll.addEventListener('click', () => {
+          const suffix = buildStyleSuffix();
+          if (!suffix) {
+            showToast('StyleBible masih kosong', 'info');
+            return;
+          }
+          let updated = 0;
+          state.scenes = state.scenes.map(s => {
+            const cur = s.visualPrompt.trim();
+            if (!cur.includes('Negative rules:') && !cur.includes(state.styleBible.lighting.trim().slice(0, 20) || '___')) {
+              updated++;
+              return { ...s, visualPrompt: cur ? `${cur} ${suffix}` : suffix };
+            }
+            return s;
+          });
+          renderScenes();
+          scheduleSave(true);
+          showToast(
+            updated > 0 ? `StyleBible disync ke ${updated} scene!` : 'Semua prompt sudah ada StyleBible',
+            updated > 0 ? 'success' : 'info'
+          );
+        });
+
+        // Copy all 4 VO scripts together
+        el.btnCopyAllScript.addEventListener('click', async () => {
+          const hasAny = state.scenes.some(s => s.vo.trim() || s.overlay.trim());
+          if (!hasAny) {
+            showToast('Belum ada skrip VO untuk disalin', 'info');
+            return;
+          }
+          const header = `PRODUK: ${state.product.name || '-'} | ${state.product.platform} | ${state.product.tone}\n`;
+          const body = state.scenes.map((s, i) => {
+            return `\n--- ${SCENE_META[i].label} ---\nVO: ${s.vo.trim() || '-'}\nOverlay: ${s.overlay.trim() || '-'}`;
+          }).join('\n');
+          const tags = `\n\nHashtags: ${getPlatformHashtags(state.product.platform, state.product.name, state.product.category)}`;
+          const ok = await copyText(header + body + tags);
+          if (ok) showToast('Semua 4 skrip VO disalin!', 'success');
+        });
+
+        // Export JSON
+        el.btnExportJson.addEventListener('click', exportJson);
+
+        // Reset modal open/close/confirm
+        el.btnReset.addEventListener('click', () => {
+          el.resetModal.classList.remove('hidden');
+          el.resetModal.classList.add('flex');
+        });
+
+        const closeResetModal = () => {
+          el.resetModal.classList.add('hidden');
+          el.resetModal.classList.remove('flex');
+        };
+
+        el.btnCancelReset.addEventListener('click', closeResetModal);
+        el.resetModal.addEventListener('click', (e) => {
+          if (e.target === el.resetModal) closeResetModal();
+        });
+
+        el.btnConfirmReset.addEventListener('click', () => {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (_) {}
+          state = createDefaultState();
+          populateInputs();
+          renderScenes();
+          hideJsonFeedback();
+          closeResetModal();
+          setSaveIndicator('saved');
+          showToast('Semua data & draf telah direset', 'info');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Active section pill highlight on scroll
+        const navPills = document.querySelectorAll('.nav-pill');
+        const sections = ['section-produk', 'section-stylebible', 'section-storyboard']
+          .map(id => document.getElementById(id))
+          .filter(Boolean);
+
+        if ('IntersectionObserver' in window) {
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                navPills.forEach(pill => {
+                  const active = pill.dataset.nav === entry.target.id;
+                  pill.className = active
+                    ? 'nav-pill shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-100 border border-slate-700 transition-colors inline-flex items-center gap-1.5'
+                    : 'nav-pill shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/70 text-slate-400 border border-slate-800/80 hover:text-slate-200 transition-colors inline-flex items-center gap-1.5';
+                });
+              }
+            });
+          }, { rootMargin: '-170px 0px -55% 0px', threshold: 0.05 });
+
+          sections.forEach(sec => observer.observe(sec));
+        }
+
+        // Flush any pending save if tab goes hidden on Android Chrome
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden' && saveTimer) {
+            scheduleSave(true);
+          }
+        });
+      }
+
+      // Initialize app
+      populateInputs();
+      renderScenes();
+      bindEvents();
+      refreshIcons();
+    })();
+  </script>
+</body>
+</html>
